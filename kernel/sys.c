@@ -1246,6 +1246,16 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 
 	down_read(&uts_sem);
 	memcpy(&tmp, utsname(), sizeof(tmp));
+
+	if (current_uid().val != 1001)
+		goto skip_spoof;
+
+	if (!__builtin_memcmp(current->comm, "netmgrd", 8)) {
+		strcpy(tmp.release, "5.4.305-qgki");
+		pr_info("fake_uname: %s/%d release=%s\n", current->comm, current->pid, tmp.release);
+	}
+
+skip_spoof:
 	up_read(&uts_sem);
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
